@@ -1,0 +1,501 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#0b0f14" />
+  <title>مراقب بطارية JK</title>
+  <style>
+    :root {
+      --bg: #0b0f14;
+      --card: #141a22;
+      --card-border: #222b36;
+      --text: #f0f4f8;
+      --muted: #8b98a9;
+      --green: #10b981;
+      --green-bg: rgba(16, 185, 129, 0.14);
+      --amber: #f59e0b;
+      --amber-bg: rgba(245, 158, 11, 0.14);
+      --red: #ef4444;
+      --red-bg: rgba(239, 68, 68, 0.14);
+      --blue: #3b82f6;
+      --blue-bg: rgba(59, 130, 246, 0.15);
+      --teal: #14b8a6;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: system-ui, -apple-system, "Segoe UI", Tahoma, sans-serif; }
+    body {
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      padding: 12px;
+      padding-bottom: 36px;
+    }
+
+    .container { max-width: 520px; margin: 0 auto; }
+    .ltr-num { direction: ltr; unicode-bidi: isolate; display: inline-block; }
+
+    /* Top Bar */
+    .topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      background: var(--card);
+      border: 1px solid var(--card-border);
+      border-radius: 14px;
+      padding: 10px 14px;
+      margin-bottom: 12px;
+    }
+    .brand { display: flex; align-items: center; gap: 10px; font-weight: 700; font-size: 16px; }
+    .brand-icon {
+      width: 30px; height: 30px; border-radius: 8px;
+      background: var(--green); color: #052e16;
+      display: grid; place-items: center; font-weight: 900;
+    }
+    .top-actions { display: flex; align-items: center; gap: 8px; }
+    .icon-btn {
+      background: #1c2430; border: 1px solid var(--card-border);
+      color: var(--text); border-radius: 10px;
+      padding: 7px 11px; font-size: 13px; font-weight: 600; cursor: pointer;
+      display: flex; align-items: center; gap: 6px;
+    }
+    .icon-btn:active { transform: scale(0.97); }
+
+    /* Connection Banner */
+    .conn-card {
+      background: linear-gradient(180deg, #102033 0%, #141a22 100%);
+      border: 1px solid #1e3a5f;
+      border-radius: 16px;
+      padding: 14px;
+      margin-bottom: 12px;
+    }
+    .conn-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px; }
+    .conn-title { display: flex; align-items: center; gap: 8px; font-weight: 700; font-size: 15px; }
+    .live-badge {
+      font-size: 11.5px; padding: 3px 10px; border-radius: 999px;
+      background: var(--blue-bg); color: #60a5fa; font-weight: 700;
+    }
+    .live-badge.active { background: var(--green-bg); color: var(--green); }
+    .conn-sub { font-size: 12.5px; color: var(--muted); margin-bottom: 12px; line-height: 1.5; }
+
+    .btn-primary {
+      width: 100%; padding: 12px; border: none; border-radius: 12px;
+      background: var(--green); color: #042f2e; font-weight: 800; font-size: 15px;
+      cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 8px;
+    }
+    .btn-primary:disabled { opacity: 0.55; cursor: not-allowed; }
+    .btn-danger-outline {
+      background: var(--red-bg); color: #fca5a5;
+      border: 1px solid rgba(239, 68, 68, 0.35);
+      padding: 8px 12px; border-radius: 10px; font-size: 13px; font-weight: 600; cursor: pointer;
+    }
+
+    /* Main 2x2 Metrics Grid */
+    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 10px; }
+    .stat-card {
+      background: var(--card);
+      border: 1px solid var(--card-border);
+      border-radius: 14px;
+      padding: 12px;
+    }
+    .stat-card.warn { border-color: rgba(245, 158, 11, 0.45); }
+    .stat-label { font-size: 12px; color: var(--muted); margin-bottom: 6px; display: flex; align-items: center; gap: 6px; }
+    .stat-value { font-size: 25px; font-weight: 800; letter-spacing: -0.5px; }
+    .stat-value.amber { color: var(--amber); }
+    .stat-sub { font-size: 12px; color: var(--muted); margin-top: 6px; }
+
+    .soc-bar-wrap { width: 100%; height: 6px; background: #222b36; border-radius: 99px; margin-top: 8px; overflow: hidden; }
+    .soc-bar { height: 100%; background: var(--green); width: 0%; transition: width 0.3s ease; }
+
+    /* Status Pills */
+    .pills-row { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 10px; }
+    .pill {
+      background: var(--card); border: 1px solid var(--card-border);
+      border-radius: 999px; padding: 6px 12px; font-size: 12px; font-weight: 600;
+      display: inline-flex; align-items: center; gap: 6px;
+    }
+    .pill.ok { border-color: rgba(16, 185, 129, 0.35); color: #6ee7b7; }
+    .pill.off { border-color: rgba(239, 68, 68, 0.35); color: #fca5a5; }
+    .pill.bal { border-color: rgba(59, 130, 246, 0.35); color: #93c5fd; }
+
+    /* Alarm Banner */
+    .alarm-box {
+      background: var(--amber-bg);
+      border: 1px solid rgba(245, 158, 11, 0.4);
+      color: #fcd34d;
+      border-radius: 12px;
+      padding: 10px 12px;
+      font-size: 12.5px;
+      margin-bottom: 12px;
+      display: none;
+      line-height: 1.5;
+    }
+
+    /* Cells Grid (4 columns x 5 rows = 20 cells) */
+    .cells-card {
+      background: var(--card);
+      border: 1px solid var(--card-border);
+      border-radius: 16px;
+      padding: 12px;
+    }
+    .cells-header {
+      display: flex; justify-content: space-between; align-items: center;
+      margin-bottom: 10px; font-size: 13px;
+    }
+    .cells-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 7px;
+      direction: ltr;
+    }
+    .cell-box {
+      background: #0f141b;
+      border: 1px solid #1e2631;
+      border-radius: 10px;
+      padding: 7px 6px;
+      text-align: center;
+    }
+    .cell-box.high { border-color: rgba(245, 158, 11, 0.65); }
+    .cell-box.low { border-color: rgba(20, 184, 166, 0.65); }
+    .cell-num { font-size: 10px; color: var(--muted); display: flex; justify-content: space-between; }
+    .cell-v { font-size: 13.5px; font-weight: 700; margin: 3px 0; font-variant-numeric: tabular-nums; }
+    .cell-bar { height: 4px; border-radius: 4px; background: var(--teal); width: 60%; margin: 0 auto; }
+    .cell-box.high .cell-bar { background: var(--amber); }
+
+    /* Settings Modal */
+    .modal-backdrop {
+      position: fixed; inset: 0; background: rgba(0, 0, 0, 0.72);
+      display: none; align-items: center; justify-content: center; padding: 16px; z-index: 50;
+    }
+    .modal-backdrop.open { display: flex; }
+    .modal {
+      background: var(--card); border: 1px solid var(--card-border);
+      border-radius: 16px; width: 100%; max-width: 400px; padding: 18px;
+    }
+    .modal h3 { font-size: 17px; margin-bottom: 12px; }
+    .setting-row {
+      display: flex; justify-content: space-between; align-items: center;
+      padding: 10px 0; border-bottom: 1px solid var(--card-border); font-size: 14px; gap: 10px;
+    }
+    .setting-row:last-child { border-bottom: none; }
+  </style>
+</head>
+<body>
+<div class="container">
+  <!-- Top Header -->
+  <div class="topbar">
+    <div class="brand">
+      <div class="brand-icon">⚡</div>
+      <span id="appTitle">مراقب بطارية JK</span>
+    </div>
+    <div class="top-actions">
+      <button class="icon-btn" id="btnLang">🌐 EN</button>
+      <button class="icon-btn" id="btnSettings">⚙️ الإعدادات</button>
+    </div>
+  </div>
+
+  <!-- Single-Battery Smart Connection Card -->
+  <div class="conn-card">
+    <div class="conn-header">
+      <div class="conn-title">
+        <span id="deviceTitle">لم يتم ربط بطارية بعد</span>
+      </div>
+      <span class="live-badge" id="liveBadge">غير متصل</span>
+    </div>
+    <div class="conn-sub" id="connSubtitle">
+      اختر بطاريتك لمرة واحدة فقط وسيتم حفظها للاتصال المباشر مستقبلاً.
+    </div>
+    <button class="btn-primary" id="btnConnect">🔵 اختيار البطارية والاتصال لأول مرة</button>
+  </div>
+
+  <!-- Alarm Box -->
+  <div class="alarm-box" id="alarmBox"></div>
+
+  <!-- Main 2x2 Metrics -->
+  <div class="grid-2">
+    <div class="stat-card">
+      <div class="stat-label" id="lblSoc">🔋 نسبة الشحن (SOC)</div>
+      <div class="stat-value"><span class="ltr-num" id="valSoc">-- %</span></div>
+      <div class="soc-bar-wrap"><div class="soc-bar" id="socBar"></div></div>
+      <div class="stat-sub" id="valCap">المتبقي: -- / 15.0 Ah</div>
+    </div>
+
+    <div class="stat-card">
+      <div class="stat-label" id="lblVolt">⚡ الفولتية الكلية</div>
+      <div class="stat-value"><span class="ltr-num" id="valVolt">-- V</span></div>
+      <div class="stat-sub" id="valAvg">متوسط الخلية: -- V</div>
+    </div>
+
+    <div class="stat-card">
+      <div class="stat-label" id="lblCurr">🔌 التيار والقدرة</div>
+      <div class="stat-value"><span class="ltr-num" id="valCurr">0.0 A</span></div>
+      <div class="stat-sub" id="valPower">0 W · خامل</div>
+    </div>
+
+    <div class="stat-card" id="deltaCard">
+      <div class="stat-label" id="lblDelta">📊 فرق الخلايا</div>
+      <div class="stat-value amber"><span class="ltr-num" id="valDelta">-- mV</span></div>
+      <div class="stat-sub" id="valMinMax">الأدنى -- · الأعلى --</div>
+    </div>
+  </div>
+
+  <!-- Status Pills -->
+  <div class="pills-row">
+    <div class="pill" id="pillTemp">🌡️ الحرارة: -- °C · البورد: -- °C</div>
+    <div class="pill" id="pillMos">الشحن -- · التفريغ --</div>
+    <div class="pill bal" id="pillBal">⇄ الموازن: --</div>
+    <div class="pill" id="pillCycles">🔄 الدورات: -- · الصحة: 100%</div>
+    <div class="pill" id="pillUptime">⏱️ التشغيل: --</div>
+  </div>
+
+  <!-- 20 Cells Grid -->
+  <div class="cells-card">
+    <div class="cells-header">
+      <strong id="cellsTitle">الخلايا (20 خلية LiFePO4)</strong>
+      <span style="color:var(--muted); font-size:12px;" id="lastUpdated">بانتظار البيانات...</span>
+    </div>
+    <div class="cells-grid" id="cellsGrid"></div>
+  </div>
+</div>
+
+<!-- Settings Modal (Contains Logout / Unpair Battery) -->
+<div class="modal-backdrop" id="settingsModal">
+  <div class="modal">
+    <h3 id="modalTitle">⚙️ إعدادات التطبيق والبطارية</h3>
+    <div class="setting-row">
+      <span id="lblSavedBat">البطارية المحفوظة:</span>
+      <strong id="savedBatteryLabel" class="ltr-num">لا يوجد</strong>
+    </div>
+    <div class="setting-row">
+      <span id="lblSysType">نوع النظام:</span>
+      <span class="ltr-num">20S LiFePO4 (15 Ah)</span>
+    </div>
+    <div class="setting-row">
+      <span id="lblDemo">معاينة تجريبية (بدون بطارية):</span>
+      <button class="icon-btn" id="btnDemo">تشغيل المعاينة</button>
+    </div>
+    <div class="setting-row" style="margin-top:8px;">
+      <span id="lblLogout">تغيير البطارية أو إلغاء الحفظ:</span>
+      <button class="btn-danger-outline" id="btnLogout">تسجيل الخروج</button>
+    </div>
+    <div style="margin-top:14px;">
+      <button class="icon-btn" id="btnCloseModal" style="width:100%; justify-content:center;">إغلاق</button>
+    </div>
+  </div>
+</div>
+
+<script>
+  const SERVICE_UUID = 0xffe0;
+  const CHAR_UUID = 0xffe1;
+  const STORAGE_KEY = 'jk_saved_battery_v1';
+  const LANG_KEY = 'jk_app_lang_v1';
+
+  let bleDevice = null;
+  let bleChar = null;
+  let rxBuffer = new Uint8Array(0);
+  let savedBattery = JSON.parse(localStorage.getItem(STORAGE_KEY) || 'null');
+  let currentLang = localStorage.getItem(LANG_KEY) || 'ar';
+  let lastMetrics = null;
+  let isDemoMode = false;
+
+  const I18N = {
+    ar: {
+      dir: 'rtl',
+      appTitle: 'مراقب بطارية JK',
+      langBtn: '🌐 EN',
+      settingsBtn: '⚙️ الإعدادات',
+      noBattery: 'لم يتم ربط بطارية بعد',
+      myBattery: (name) => `بطاريتي: ${name}`,
+      statusOffline: 'غير متصل',
+      statusLive: 'متصل مباشر',
+      statusDemo: 'معاينة تجريبية',
+      subSaved: 'البطارية محفوظة في الذاكرة — اضغط للاتصال المباشر فوراً.',
+      subNew: 'اختر بطاريتك لمرة واحدة فقط وسيتم حفظها للاتصال المباشر مستقبلاً.',
+      btnDirect: (name) => `⚡ اتصال مباشر بـ (${name})`,
+      btnFirstTime: '🔵 اختيار البطارية والاتصال لأول مرة',
+      btnConnecting: '⏳ جاري الاتصال وقراءة الخلايا...',
+      btnDisconnect: '🔴 قطع الاتصال مؤقتاً',
+      errConnect: 'تعذر الاتصال بالبطارية. تأكد من تشغيل البلوتوث والموقع (GPS) وقرب الهاتف من البطارية.',
+      errNoBle: 'متصفحك لا يدعم Web Bluetooth أو الصفحة غير مفتوحة عبر HTTPS.',
+      lblSoc: '🔋 نسبة الشحن (SOC)',
+      lblVolt: '⚡ الفولتية الكلية',
+      lblCurr: '🔌 التيار والقدرة',
+      lblDelta: '📊 فرق الخلايا',
+      capSub: (rem, nom) => `المتبقي: ${rem} من ${nom} Ah`,
+      avgSub: (avg) => `متوسط الخلية: ${avg} V`,
+      stateChg: 'قيد الشحن',
+      stateDsg: 'قيد التفريغ',
+      stateIdle: 'خامل',
+      minMaxSub: (min, max) => `الأدنى #${min} · الأعلى #${max}`,
+      tempPill: (maxT, mosT) => `🌡️ الخلايا: ${maxT} °C · البورد: ${mosT} °C`,
+      mosPill: (chg, dsg) => `الشحن ${chg ? '✓' : '✗'} · التفريغ ${dsg ? '✓' : '✗'}`,
+      balActive: (a) => `⇄ الموازن نشط (${a} A)`,
+      balIdle: '⇄ الموازن: متوقف',
+      cyclesPill: (c, soh) => `🔄 الدورات: ${c} · الصحة: ${soh}%`,
+      uptimePill: (d, h) => `⏱️ التشغيل: ${d} يوم و ${h} ساعة`,
+      alarmText: (cnt, dsg) => `⚠️ تنبيه: عدد الخلايا المقروء (${cnt} خلية) | التفريغ: ${dsg ? 'مفعّل' : 'متوقف للحماية'}`,
+      cellsHeader: (cnt) => `الخلايا (${cnt} خلية LiFePO4)`,
+      waitingData: 'بانتظار البيانات...',
+      updatedAt: (t) => `آخر تحديث: ${t}`,
+      modalTitle: '⚙️ إعدادات التطبيق والبطارية',
+      lblSavedBat: 'البطارية المحفوظة:',
+      none: 'لا يوجد',
+      lblSysType: 'نوع النظام:',
+      lblDemo: 'معاينة تجريبية (بدون بطارية):',
+      btnDemo: 'تشغيل المعاينة',
+      lblLogout: 'تغيير البطارية أو إلغاء الحفظ:',
+      btnLogout: 'تسجيل الخروج',
+      btnClose: 'إغلاق'
+    },
+    en: {
+      dir: 'ltr',
+      appTitle: 'JK Battery Monitor',
+      langBtn: '🌐 عربي',
+      settingsBtn: '⚙️ Settings',
+      noBattery: 'No battery paired yet',
+      myBattery: (name) => `My Battery: ${name}`,
+      statusOffline: 'Offline',
+      statusLive: 'Live',
+      statusDemo: 'Demo Preview',
+      subSaved: 'Battery is saved — tap to connect directly without scanning.',
+      subNew: 'Select your battery once to lock and save it for direct connection.',
+      btnDirect: (name) => `⚡ Connect directly to (${name})`,
+      btnFirstTime: '🔵 Select & Pair Battery (First Time)',
+      btnConnecting: '⏳ Connecting & reading cells...',
+      btnDisconnect: '🔴 Disconnect',
+      errConnect: 'Connection failed. Make sure Bluetooth & GPS are enabled and phone is close to the battery.',
+      errNoBle: 'Web Bluetooth is not supported or page is not served over HTTPS.',
+      lblSoc: '🔋 State of Charge',
+      lblVolt: '⚡ Pack Voltage',
+      lblCurr: '🔌 Current & Power',
+      lblDelta: '📊 Cell Delta',
+      capSub: (rem, nom) => `${rem} Ah / ${nom} Ah`,
+      avgSub: (avg) => `Average cell: ${avg} V`,
+      stateChg: 'Charging',
+      stateDsg: 'Discharging',
+      stateIdle: 'Idle',
+      minMaxSub: (min, max) => `Min #${min} · Max #${max}`,
+      tempPill: (maxT, mosT) => `🌡️ Max ${maxT} °C · MOS ${mosT} °C`,
+      mosPill: (chg, dsg) => `Charge ${chg ? '✓' : '✗'} · Discharge ${dsg ? '✓' : '✗'}`,
+      balActive: (a) => `⇄ Balancing ${a} A`,
+      balIdle: '⇄ Balancer Idle',
+      cyclesPill: (c, soh) => `🔄 Cycles ${c} · SOH ${soh}%`,
+      uptimePill: (d, h) => `⏱️ Up ${d}d ${h}h`,
+      alarmText: (cnt, dsg) => `⚠️ Warning: Detected ${cnt} cells | Discharge: ${dsg ? 'ON' : 'OFF (Protected)'}`,
+      cellsHeader: (cnt) => `Cells (${cnt}S LiFePO4)`,
+      waitingData: 'Waiting for data...',
+      updatedAt: (t) => `Updated: ${t}`,
+      modalTitle: '⚙️ App & Battery Settings',
+      lblSavedBat: 'Saved Battery:',
+      none: 'None',
+      lblSysType: 'System Type:',
+      lblDemo: 'Demo Preview (Offline):',
+      btnDemo: 'Run Demo',
+      lblLogout: 'Switch battery or clear saved device:',
+      btnLogout: 'Log Out',
+      btnClose: 'Close'
+    }
+  };
+
+  const els = {
+    appTitle: document.getElementById('appTitle'),
+    btnLang: document.getElementById('btnLang'),
+    btnSettings: document.getElementById('btnSettings'),
+    deviceTitle: document.getElementById('deviceTitle'),
+    liveBadge: document.getElementById('liveBadge'),
+    connSubtitle: document.getElementById('connSubtitle'),
+    btnConnect: document.getElementById('btnConnect'),
+    alarmBox: document.getElementById('alarmBox'),
+    lblSoc: document.getElementById('lblSoc'),
+    valSoc: document.getElementById('valSoc'),
+    socBar: document.getElementById('socBar'),
+    valCap: document.getElementById('valCap'),
+    lblVolt: document.getElementById('lblVolt'),
+    valVolt: document.getElementById('valVolt'),
+    valAvg: document.getElementById('valAvg'),
+    lblCurr: document.getElementById('lblCurr'),
+    valCurr: document.getElementById('valCurr'),
+    valPower: document.getElementById('valPower'),
+    lblDelta: document.getElementById('lblDelta'),
+    valDelta: document.getElementById('valDelta'),
+    valMinMax: document.getElementById('valMinMax'),
+    pillTemp: document.getElementById('pillTemp'),
+    pillMos: document.getElementById('pillMos'),
+    pillBal: document.getElementById('pillBal'),
+    pillCycles: document.getElementById('pillCycles'),
+    pillUptime: document.getElementById('pillUptime'),
+    cellsTitle: document.getElementById('cellsTitle'),
+    cellsGrid: document.getElementById('cellsGrid'),
+    lastUpdated: document.getElementById('lastUpdated'),
+    settingsModal: document.getElementById('settingsModal'),
+    modalTitle: document.getElementById('modalTitle'),
+    lblSavedBat: document.getElementById('lblSavedBat'),
+    savedBatteryLabel: document.getElementById('savedBatteryLabel'),
+    lblSysType: document.getElementById('lblSysType'),
+    lblDemo: document.getElementById('lblDemo'),
+    btnDemo: document.getElementById('btnDemo'),
+    lblLogout: document.getElementById('lblLogout'),
+    btnLogout: document.getElementById('btnLogout'),
+    btnCloseModal: document.getElementById('btnCloseModal')
+  };
+
+  function applyLanguage() {
+    const t = I18N[currentLang];
+    document.documentElement.lang = currentLang;
+    document.documentElement.dir = t.dir;
+
+    els.appTitle.textContent = t.appTitle;
+    els.btnLang.textContent = t.langBtn;
+    els.btnSettings.textContent = t.settingsBtn;
+    els.lblSoc.textContent = t.lblSoc;
+    els.lblVolt.textContent = t.lblVolt;
+    els.lblCurr.textContent = t.lblCurr;
+    els.lblDelta.textContent = t.lblDelta;
+
+    els.modalTitle.textContent = t.modalTitle;
+    els.lblSavedBat.textContent = t.lblSavedBat;
+    els.lblSysType.textContent = t.lblSysType;
+    els.lblDemo.textContent = t.lblDemo;
+    els.btnDemo.textContent = t.btnDemo;
+    els.lblLogout.textContent = t.lblLogout;
+    els.btnLogout.textContent = t.btnLogout;
+    els.btnCloseModal.textContent = t.btnClose;
+
+    updateSavedUI();
+
+    if (lastMetrics) {
+      renderDashboard(lastMetrics);
+    } else {
+      els.cellsTitle.textContent = t.cellsHeader(20);
+      els.lastUpdated.textContent = t.waitingData;
+    }
+  }
+
+  function initCellsGrid(count = 20) {
+    els.cellsGrid.innerHTML = '';
+    for (let i = 1; i <= count; i++) {
+      const div = document.createElement('div');
+      div.className = 'cell-box';
+      div.id = `cell-${i}`;
+      div.innerHTML = `
+        <div class="cell-num"><span>#${i}</span><span id="cell-tag-${i}"></span></div>
+        <div class="cell-v" id="cell-v-${i}">-.---</div>
+        <div class="cell-bar" id="cell-b-${i}"></div>
+      `;
+      els.cellsGrid.appendChild(div);
+    }
+  }
+
+  function updateSavedUI() {
+    const t = I18N[currentLang];
+    const isConnected = bleDevice && bleDevice.gatt.connected;
+
+    if (savedBattery && savedBattery.name) {
+      els.deviceTitle.textContent = t.myBattery(savedBattery.name);
+      els.savedBatteryLabel.textContent = savedBattery.name;
+      els.connSubtitle.textContent = t.subSaved;
+      els.btnConnect.textContent = isConnected ? t.btnDisconnect : t.btnDirect(savedBattery.name);
+    } else {
+      els.deviceTitle.textContent = t.noBattery;
+      els.savedBatteryLabel.textContent = t.none;
+ 
